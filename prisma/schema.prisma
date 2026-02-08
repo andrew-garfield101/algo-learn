@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  image         String?
+  createdAt     DateTime       @default(now())
+  submissions   Submission[]
+  progress      UserProgress[]
+  chatMessages  ChatMessage[]
+}
+
+model Problem {
+  id           String         @id @default(cuid())
+  title        String
+  slug         String         @unique
+  description  String
+  difficulty   String         // "easy" | "medium" | "hard"
+  category     String
+  starterCode  String         @default("")
+  testCases    String         @default("[]") // JSON string
+  createdAt    DateTime       @default(now())
+  submissions  Submission[]
+  progress     UserProgress[]
+  chatMessages ChatMessage[]
+}
+
+model Submission {
+  id        String   @id @default(cuid())
+  userId    String
+  problemId String
+  code      String
+  status    String   // "accepted" | "wrong" | "error"
+  runtime   Int?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  problem   Problem  @relation(fields: [problemId], references: [id])
+
+  @@index([userId])
+  @@index([problemId])
+}
+
+model UserProgress {
+  id            String   @id @default(cuid())
+  userId        String
+  problemId     String
+  attempts      Int      @default(0)
+  bestTime      Int?
+  solved        Boolean  @default(false)
+  lastAttemptAt DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id])
+  problem       Problem  @relation(fields: [problemId], references: [id])
+
+  @@unique([userId, problemId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  problemId String
+  role      String   // "user" | "assistant"
+  content   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  problem   Problem  @relation(fields: [problemId], references: [id])
+
+  @@index([userId, problemId])
+}
